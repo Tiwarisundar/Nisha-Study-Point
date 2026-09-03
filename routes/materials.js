@@ -4,11 +4,11 @@ const path = require('path');
 const fs = require('fs');
 const db = require('../db');
 const { authRequired, adminOnly } = require('../middleware/auth');
+const { MATERIALS_DIR } = require('../config/storage');
 
 const router = express.Router();
 
-const materialsDir = path.join(__dirname, '..', 'uploads', 'materials');
-if (!fs.existsSync(materialsDir)) fs.mkdirSync(materialsDir, { recursive: true });
+const materialsDir = MATERIALS_DIR;
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, materialsDir),
@@ -73,7 +73,7 @@ router.get('/course/:courseId', authRequired, (req, res) => {
 router.delete('/:id', authRequired, adminOnly, (req, res) => {
   const material = db.prepare('SELECT * FROM materials WHERE id = ?').get(req.params.id);
   if (material) {
-    const filePath = path.join(__dirname, '..', material.file_path);
+    const filePath = path.join(materialsDir, path.basename(material.file_path));
     fs.unlink(filePath, () => {});
     db.prepare('DELETE FROM materials WHERE id = ?').run(req.params.id);
   }

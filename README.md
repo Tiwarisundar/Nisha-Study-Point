@@ -6,12 +6,13 @@ Yeh backend hai — API server + database + file uploads (materials/videos/QR co
 
 Aapke diye gaye zip mein kuch cheezein missing/broken thi, maine fix kar di:
 
-1. **`public/` folder missing thi** — index.html, admin.html, user.html, css/, js/, assets/ root mein flat pade the, lekin `server.js` aur `capacitor.config.json` dono `public/` folder expect karte hain. Maine sab kuch sahi jagah `public/` ke andar move kar diya.
-2. **`middleware/` folder poori tarah missing thi** — har route file (`auth.js`, `courses.js`, etc.) `../middleware/auth` require karti thi, lekin woh file zip mein thi hi nahi. Server start hi nahi hota tha (`Cannot find module`). Maine yeh file dobara bana di.
-3. **Per-course QR images kabhi dikhti nahi thi** — `routes/courses.js` mein QR upload karne ka route tha, lekin `server.js` mein `/uploads/courses` ko static serve karne wala route hi missing tha. Add kar diya.
-4. **Material/Video "View" links 401 error dete the** — jab link browser mein naye tab mein khulta hai (`<a href target="_blank">`), woh Authorization header nahi bhej sakta, sirf URL mein `?token=...` bhej sakta hai. Middleware sirf header check karta tha, query token nahi. Ab dono accept karta hai.
+1. **⚠️ Courses/materials/QR/users/payments restart par delete ho rahe the** — wajah: database aur uploaded files Render ke **disposable disk** par save ho rahe the, jo restart/redeploy par reset ho jaata hai. Maine ek naya `config/storage.js` add kiya jo `STORAGE_ROOT` environment variable check karta hai — Render persistent disk attach karke isse point karne se **data kabhi delete nahi hoga**. Maine locally restart-simulate karke **test bhi kiya hai** ki yeh kaam karta hai. Neeche "Persistent Disk" section mein exact setup steps hain.
+2. **`public/` folder missing thi** — index.html, admin.html, user.html, css/, js/, assets/ root mein flat pade the, lekin `server.js` aur `capacitor.config.json` dono `public/` folder expect karte hain. Maine sab kuch sahi jagah `public/` ke andar move kar diya.
+3. **`middleware/` folder poori tarah missing thi** — har route file (`auth.js`, `courses.js`, etc.) `../middleware/auth` require karti thi, lekin woh file zip mein thi hi nahi. Server start hi nahi hota tha (`Cannot find module`). Maine yeh file dobara bana di.
+4. **Per-course QR images kabhi dikhti nahi thi** — `routes/courses.js` mein QR upload karne ka route tha, lekin `server.js` mein `/uploads/courses` ko static serve karne wala route hi missing tha. Add kar diya.
+5. **Material/Video "View" links 401 error dete the** — jab link browser mein naye tab mein khulta hai (`<a href target="_blank">`), woh Authorization header nahi bhej sakta, sirf URL mein `?token=...` bhej sakta hai. Middleware sirf header check karta tha, query token nahi. Ab dono accept karta hai.
 
-Maine poora flow **test kiya hai** (course create → material/video upload → view/stream → student payment → admin approve → unlock) — sab kaam kar raha hai.
+Maine poora flow **test kiya hai** (course create → material/video upload → view/stream → student payment → admin approve → unlock → restart-simulation persistence) — sab kaam kar raha hai.
 
 ## Render par Deploy Kaise Karein
 
@@ -21,15 +22,19 @@ Maine poora flow **test kiya hai** (course create → material/video upload → 
 4. Settings:
    - **Build Command**: `npm install`
    - **Start Command**: `npm start`
-   - **Instance Type**: Starter ($7/month) — persistent disk ke liye zaroori hai
-5. **Persistent Disk add karein** (zaroori hai, warna database/uploads restart par delete ho jayenge):
-   - "Disks" tab → "Add Disk"
-   - Mount Path: `/opt/render/project/src/data` (database ke liye)
-   - Ek aur disk: Mount Path: `/opt/render/project/src/uploads` (files ke liye)
-   - Agar Render sirf ek disk allow kare, to poore project root ko ek disk se mount karna padega — Render docs check karein "multiple disks" ke liye
-6. **Environment Variable** add karein: `JWT_SECRET` = koi bhi lamba random string (security ke liye)
+   - **Instance Type**: Starter ($7/month) — persistent disk ke liye zaroori hai (free tier disk support nahi karta)
+5. **Persistent Disk add karein** (⚠️ ZAROORI hai, warna database/uploads/users/payments restart par DELETE ho jayenge):
+   - Service ke andar left menu → **"Disks"** → **"Add Disk"**
+   - Name: `nisha-storage` (kuch bhi rakh sakte hain)
+   - Mount Path: `/var/data`
+   - Size: 1 GB (baad mein badha sakte hain)
+6. **Environment Variables** add karein ("Environment" tab mein):
+   - `JWT_SECRET` = koi bhi lamba random string (security ke liye)
+   - `STORAGE_ROOT` = `/var/data`  *(disk ke mount path jaisa hi, exact match zaroori hai)*
 7. Deploy karein — kuch minutes lagenge.
 8. Deploy hone ke baad aapko ek URL milega, jaisa: `https://nisha-study-point-xxxx.onrender.com`
+
+> **Yeh step miss mat karna** — `STORAGE_ROOT` set kiye bina, disk attach karne ke bawajood bhi data delete hota rahega, kyunki code by default project folder mein hi save karta hai jab tak yeh environment variable na diya jaye.
 
 ## Is URL ko yaad rakhein!
 

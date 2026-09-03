@@ -3,7 +3,7 @@
 // 👇 IMPORTANT: Render pe deploy karne ke baad, apna backend ka URL yahan daalo
 // Example: 'https://nisha-study-point.onrender.com/api'
 const Api = {
-  base: '/api',
+  base: 'https://YOUR-BACKEND-NAME.onrender.com/api',
 
   getToken() {
     return localStorage.getItem('nsp_token');

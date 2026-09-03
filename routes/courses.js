@@ -4,11 +4,11 @@ const path = require('path');
 const fs = require('fs');
 const db = require('../db');
 const { authRequired, adminOnly } = require('../middleware/auth');
+const { COURSES_QR_DIR } = require('../config/storage');
 
 const router = express.Router();
 
-const qrDir = path.join(__dirname, '..', 'uploads', 'courses');
-if (!fs.existsSync(qrDir)) fs.mkdirSync(qrDir, { recursive: true });
+const qrDir = COURSES_QR_DIR;
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, qrDir),

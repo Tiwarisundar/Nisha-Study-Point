@@ -2,9 +2,9 @@ const Database = require('better-sqlite3');
 const path = require('path');
 const fsSync = require('fs');
 const bcrypt = require('bcryptjs');
+const { DATA_DIR, SETTINGS_DIR } = require('./config/storage');
 
-const dataDir = path.join(__dirname, 'data');
-if (!fsSync.existsSync(dataDir)) fsSync.mkdirSync(dataDir, { recursive: true });
+const dataDir = DATA_DIR;
 
 const db = new Database(path.join(dataDir, 'nisha.db'));
 db.pragma('journal_mode = WAL');
@@ -138,7 +138,7 @@ const upiSetting = db.prepare("SELECT * FROM settings WHERE key = 'upi_id'").get
 if (!upiSetting) {
   db.prepare("INSERT INTO settings (key, value) VALUES ('upi_id', '')").run();
   // If a merchant QR image was pre-placed in uploads/settings, auto-detect and seed it
-  const settingsDir = path.join(__dirname, 'uploads', 'settings');
+  const settingsDir = SETTINGS_DIR;
   let qrPath = '';
   if (fs.existsSync(settingsDir)) {
     const found = fs.readdirSync(settingsDir).find(f => /^merchant-qr\.(jpe?g|png)$/i.test(f));

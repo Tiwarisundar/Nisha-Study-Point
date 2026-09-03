@@ -5,11 +5,11 @@ const fs = require('fs');
 const jwt = require('jsonwebtoken');
 const db = require('../db');
 const { authRequired, adminOnly, JWT_SECRET } = require('../middleware/auth');
+const { VIDEOS_DIR } = require('../config/storage');
 
 const router = express.Router();
 
-const videosDir = path.join(__dirname, '..', 'uploads', 'videos');
-if (!fs.existsSync(videosDir)) fs.mkdirSync(videosDir, { recursive: true });
+const videosDir = VIDEOS_DIR;
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, videosDir),
@@ -75,7 +75,7 @@ router.get('/course/:courseId', authRequired, (req, res) => {
 router.delete('/:id', authRequired, adminOnly, (req, res) => {
   const video = db.prepare('SELECT * FROM videos WHERE id = ?').get(req.params.id);
   if (video) {
-    const filePath = path.join(__dirname, '..', video.file_path);
+    const filePath = path.join(videosDir, path.basename(video.file_path));
     fs.unlink(filePath, () => {});
     db.prepare('DELETE FROM videos WHERE id = ?').run(req.params.id);
   }
